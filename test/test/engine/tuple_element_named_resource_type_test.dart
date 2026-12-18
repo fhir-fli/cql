@@ -107,4 +107,41 @@ define S: from ({Tuple { a: 2 }, Tuple { a: 1 }, Tuple { a: 3 }}) T sort by a
     expect(result.single, isA<CqlTupleMap>());
     expect((result.single as Map)['a'], CqlInteger(1));
   });
+
+  // Author's Guide, Sorting (cql.hl7.org/02-authorsguide.html, read
+  // 2026-12-17): "the properties that can be specified within the sort
+  // clause are determined by the result type of the query".
+  test('sort by applies to the result of the return clause', () async {
+    final library = libraryFromCql('''
+library L version '1'
+define S: from ({Tuple{a: 2, b: 1}, Tuple{a: 1, b: 2}}) T
+  return Tuple{a: T.b} sort by a
+define C: from ({Tuple{a: 1, b: 5}, Tuple{a: 3, b: 2}}) T
+  return Tuple{c: T.b} sort by c
+define D: from ({3, 1, 2}) X return X + 10 sort desc
+''');
+    final results = await library.execute() as Map<String, dynamic>;
+    expect(
+      [for (final t in results['S'] as List) (t as Map)['a']],
+      [CqlInteger(1), CqlInteger(2)],
+    );
+    expect(
+      [for (final t in results['C'] as List) (t as Map)['c']],
+      [CqlInteger(2), CqlInteger(5)],
+    );
+    expect(results['D'], [CqlInteger(13), CqlInteger(12), CqlInteger(11)]);
+  });
+
+  test('tuples holding equal lists are one in a distinct result', () async {
+    final library = libraryFromCql('''
+library L version '1'
+define R: from ({1, 1}) X return distinct Tuple { a: {X} }
+define Rows: from ({{1}, {1}}) A, ({2}) B
+define All: from ({1, 1}) X return all Tuple { a: X }
+''');
+    final results = await library.execute() as Map<String, dynamic>;
+    expect(results['R'] as List, hasLength(1));
+    expect(results['Rows'] as List, hasLength(1));
+    expect(results['All'] as List, hasLength(2));
+  });
 }

@@ -1,5 +1,7 @@
 import 'dart:collection';
 
+import 'package:collection/collection.dart';
+
 /// A tuple's value at run time: its elements by name, in the order given.
 ///
 /// CQL Author's Guide, "Structured Values (Tuples)"
@@ -37,8 +39,9 @@ class CqlTupleMap extends MapBase<String, dynamic> {
   @override
   dynamic remove(Object? key) => _elements.remove(key);
 
-  /// The same element names, each element `==` (so a distinct query result
-  /// and a `Set` keep one of equal tuples; Dart maps compare by identity).
+  /// The same element names, each element equal, lists and maps by their
+  /// contents (so a distinct query result and a `Set` keep one of equal
+  /// tuples; Dart maps and lists compare by identity).
   // A tuple is a value (CQL equality is by element), and the engine only
   // fills one while building it; MapBase keeps it mutable for the code
   // that treats tuples as maps.
@@ -48,7 +51,9 @@ class CqlTupleMap extends MapBase<String, dynamic> {
     if (identical(this, other)) return true;
     if (other is! CqlTupleMap || other.length != length) return false;
     for (final MapEntry(:key, :value) in _elements.entries) {
-      if (!other.containsKey(key) || other[key] != value) return false;
+      if (!other.containsKey(key) || !_deep.equals(other[key], value)) {
+        return false;
+      }
     }
     return true;
   }
@@ -56,6 +61,8 @@ class CqlTupleMap extends MapBase<String, dynamic> {
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   int get hashCode => Object.hashAllUnordered(
-        _elements.entries.map((e) => Object.hash(e.key, e.value)),
+        _elements.entries.map((e) => Object.hash(e.key, _deep.hash(e.value))),
       );
+
+  static const DeepCollectionEquality _deep = DeepCollectionEquality();
 }

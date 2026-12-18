@@ -20,10 +20,16 @@ A tuple is its own value at run time, never taken for a FHIR resource.
   will be eliminated"). Rows carried the `let` names too, and kept
   duplicates.
 - **Equal tuples are one in a distinct result**: `from ({1, 1}) X return
-  distinct Tuple { a: X }` gave two tuples (maps compared by identity).
-- **`sort by` a tuple's element** sorts: `from ({Tuple{a: 2}, Tuple{a:
-  1}}) T sort by a` was left unsorted, and a sort name is read from the
-  row being sorted before any definition of the same name.
+  distinct Tuple { a: X }` gave two tuples (maps compared by identity);
+  elements that are lists compare by content.
+- **A query sorts its results, after the return clause.** Author's
+  Guide, Sorting: "the properties that can be specified within the sort
+  clause are determined by the result type of the query ... the sort
+  applies after the query results have been determined". Rows were sorted
+  before the return clause, so `return Tuple{c: T.b} sort by c` did not
+  sort, and `from ({Tuple{a: 2}, Tuple{a: 1}}) T sort by a` was left
+  unsorted. Not fixed: a definition or `let` with the same name as the
+  sort element still wins (the translator resolves it first).
 
 ## [0.9.1]
 
