@@ -123,6 +123,8 @@ define "SumCelK": Sum({1 'Cel', 1 'K'})
 define "SumYD": Sum({1 year, 1 day})
 define "SumG": Sum({1 'g', 2000 'mg'})
 define "Width": width of Interval[1 'Cel', 3 'Cel']
+define "SizeF": Size(Interval[1 '[degF]', 5 '[degF]'])
+define "SizeC": Size(Interval[1 'Cel', 5 'Cel'])
 define "Expand": expand { Interval[1 'Cel', 3 'Cel'] }
 define "Collapse": collapse { Interval[1 'Cel', 3 'Cel'], Interval[4 'Cel', 6 'Cel'] } per 1 'Cel'
 define "YM": 2 years - 1 month
@@ -137,6 +139,8 @@ define "C": 2
     expect(g.unit, 'mg');
     expect(num.parse(g.value.asUcumDecimal()), 3000);
     expect(r['Width'], isNull);
+    expect(r['SizeF'], isNull);
+    expect(r['SizeC'], isNull);
     expect(r['Expand'], isEmpty);
     expect((r['Collapse'] as List).length, 1);
     final ym = r['YM'] as ValidatedQuantity;
