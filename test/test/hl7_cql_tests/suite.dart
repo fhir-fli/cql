@@ -289,13 +289,21 @@ bool sameValue(dynamic a, dynamic b) {
 /// A date or time as text with its fraction of a second written to three
 /// digits (`.1`, `.10` and `.100` are all 100 milliseconds; a CQL time's
 /// fraction is milliseconds) and `Z` written as the offset `+00:00` it
-/// stands for, so each value has one text.
-String _temporalText(String s) => s
-    .replaceFirstMapped(
-      RegExp(r'\.(\d{1,3})(?!\d)'),
-      (m) => '.${m[1]!.padRight(3, '0')}',
-    )
-    .replaceFirst(RegExp(r'Z$'), '+00:00');
+/// stands for, so each value has one text. A DateTime with a time but no
+/// offset is read at UTC, as HL7's runner reads it at its evaluation
+/// offset, UTC by default (cql-tests-runner datetime-comparison.ts and
+/// run-test-core.ts).
+String _temporalText(String s) {
+  final t = s
+      .replaceFirstMapped(
+        RegExp(r'\.(\d{1,3})(?!\d)'),
+        (m) => '.${m[1]!.padRight(3, '0')}',
+      )
+      .replaceFirst(RegExp(r'Z$'), '+00:00');
+  final dateTimeNoOffset =
+      RegExp(r'^@?-?\d{4}-\d{2}-\d{2}T\d[\d:.]*$').hasMatch(t);
+  return dateTimeNoOffset ? '$t+00:00' : t;
+}
 
 /// How the engine read [text] when it is a single Integer, Long, Decimal,
 /// Date, DateTime or Time literal and the value does not print as the
