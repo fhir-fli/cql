@@ -125,6 +125,7 @@ define "SumG": Sum({1 'g', 2000 'mg'})
 define "Width": width of Interval[1 'Cel', 3 'Cel']
 define "SizeF": Size(Interval[1 '[degF]', 5 '[degF]'])
 define "SizeC": Size(Interval[1 'Cel', 5 'Cel'])
+define "SizeD": Size(Interval[@2020-01-01, @2020-01-10])
 define "Expand": expand { Interval[1 'Cel', 3 'Cel'] }
 define "Collapse": collapse { Interval[1 'Cel', 3 'Cel'], Interval[4 'Cel', 6 'Cel'] } per 1 'Cel'
 define "YM": 2 years - 1 month
@@ -141,6 +142,10 @@ define "C": 2
     expect(r['Width'], isNull);
     expect(r['SizeF'], isNull);
     expect(r['SizeC'], isNull);
+    // Not a special unit: Size of a Date interval is unchanged (an error;
+    // the reference says size "is not defined for intervals of these
+    // types"), not a silent null.
+    expect(r['SizeD'], isNotNull);
     expect(r['Expand'], isEmpty);
     expect((r['Collapse'] as List).length, 1);
     final ym = r['YM'] as ValidatedQuantity;
