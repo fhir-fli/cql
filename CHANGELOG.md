@@ -16,10 +16,13 @@ Two fixes to quantity arithmetic, from the released CQL 2.0.0
   38 'Cel'; both are null, as is any `+ - * / mod div` with Cel, [degF],
   [pH] or another special unit. Chapter 4 of the same release says a
   run-time error for Add and Subtract; this follows Appendix B.
-  Comparisons are unchanged: `23 'Cel' = 73.4 '[degF]'` is true. The rule
-  applies to the arithmetic expressions only, as Appendix B states it:
-  `Sum`, `expand`, `collapse` and `Size` still step through Add, so
-  `Sum({1 'Cel', 2 'Cel'})` stays 3 'Cel'.
+  Comparisons are unchanged: `23 'Cel' = 73.4 '[degF]'` is true. What
+  Appendix B builds from Add and Subtract follows them: `width` and `Size`
+  ("end - start") and `expand` ("adding the per") give null or nothing for
+  a special unit, and `Sum` (aggregates "utilize these basic ...
+  computations") is null where a step is null, instead of throwing.
+  `collapse`, defined by overlap and meeting, still merges temperature
+  intervals.
 - **Calendar years and months convert only to each other** (Appendix B,
   Equal: conversion between years or months and days or below "results in
   null"). `1 year + 1 day` was 1.0027 'year' and is null; `1 year + 1 'a'`

@@ -108,23 +108,39 @@ define "WD": 1 week + 1 day
     expect(num.parse(wd.value.asUcumDecimal()), 8);
   });
 
-  test('interval and aggregate operators still step through Add', () async {
-    // Appendix B gives the special-unit rule for the arithmetic operators
-    // only; Sum, expand, collapse and Size keep working (or stay null)
-    // rather than throwing.
+  test('operators built from Add and Subtract take their nulls', () async {
+    // Appendix B defines width as "(end of argument - start of argument)"
+    // and expand by "successively adding the per to the lower boundary";
+    // the author's guide says aggregates such as Sum "utilize these basic
+    // comparisons and computations". So each gets Add's or Subtract's null
+    // for a special unit, and a null step makes Sum null instead of
+    // stopping the library. Collapse is defined by overlap and meeting,
+    // not by Add, so temperature intervals still merge.
     final r = await run('''
 define "A": 1
-define "Sum": Sum({1 'Cel', 2 'Cel'})
+define "SumCel": Sum({1 'Cel', 2 'Cel'})
+define "SumCelK": Sum({1 'Cel', 1 'K'})
+define "SumYD": Sum({1 year, 1 day})
+define "SumG": Sum({1 'g', 2000 'mg'})
+define "Width": width of Interval[1 'Cel', 3 'Cel']
 define "Expand": expand { Interval[1 'Cel', 3 'Cel'] }
 define "Collapse": collapse { Interval[1 'Cel', 3 'Cel'], Interval[4 'Cel', 6 'Cel'] } per 1 'Cel'
-define "Size": Size(Interval[1 '[degF]', 5 '[degF]'])
+define "YM": 2 years - 1 month
 define "C": 2
 ''');
     expect('${r['A']}', '1');
     expect('${r['C']}', '2');
-    expect(show(r['Sum']), "3 'Cel'");
-    expect((r['Expand'] as List).length, 3);
+    expect(r['SumCel'], isNull);
+    expect(r['SumCelK'], isNull);
+    expect(r['SumYD'], isNull);
+    final g = r['SumG'] as ValidatedQuantity;
+    expect(g.unit, 'mg');
+    expect(num.parse(g.value.asUcumDecimal()), 3000);
+    expect(r['Width'], isNull);
+    expect(r['Expand'], isEmpty);
     expect((r['Collapse'] as List).length, 1);
-    expect(r['Size'], isNull);
+    final ym = r['YM'] as ValidatedQuantity;
+    expect(ym.unit, 'month');
+    expect(num.parse(ym.value.asUcumDecimal()), 23);
   });
 }

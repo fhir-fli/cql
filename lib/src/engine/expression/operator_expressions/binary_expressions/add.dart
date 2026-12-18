@@ -117,12 +117,23 @@ class Add extends BinaryExpression {
     } else {
       final left = await operand[0].execute(context);
       final right = await operand[1].execute(context);
-      if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
       return add(left, right);
     }
   }
 
-  static dynamic add(dynamic left, dynamic right) {
+  /// [allowSpecialUnits] is for collapse's `per` check only: collapse is
+  /// defined by overlap and meeting (Appendix B, Collapse), not by Add.
+  /// Everything else built from Add (Sum, width, size, expand) takes Add's
+  /// null for special units.
+  static dynamic add(
+    dynamic left,
+    dynamic right, {
+    bool allowSpecialUnits = false,
+  }) {
+    if (!allowSpecialUnits &&
+        (isSpecialQuantity(left) || isSpecialQuantity(right))) {
+      return null;
+    }
     switch (left) {
       case CqlInteger _:
         return right is CqlInteger

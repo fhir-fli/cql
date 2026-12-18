@@ -32,11 +32,8 @@ bool isSpecialQuantity(Object? value) {
 /// (i.e. years and months) and definite-time durations (i.e. days or
 /// below) results in null", and "the UCUM definite-quantity durations
 /// above days (and weeks) are not comparable to calendar durations", so
-/// 1 year + 1 day and 1 year + 1 'a' are null. The Add and Subtract
-/// expressions refuse special units first ([isSpecialQuantity]); the
-/// interval and aggregate operators that step with Add do not, since
-/// Appendix B states the special-unit rule only for the arithmetic
-/// operators.
+/// 1 year + 1 day and 1 year + 1 'a' are null. Add and Subtract refuse
+/// special units before this ([isSpecialQuantity]).
 ValidatedQuantity? addQuantities(
   ValidatedQuantity left,
   ValidatedQuantity right, {
