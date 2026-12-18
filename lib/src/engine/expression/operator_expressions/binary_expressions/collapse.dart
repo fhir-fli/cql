@@ -275,7 +275,8 @@ class Collapse extends BinaryExpression {
           final curEnd = currentInterval?.getEnd();
           final nextStart = nextInterval.getStart();
           if (curEnd != null && nextStart != null) {
-            final endPlusPer = Add.add(curEnd, effectivePer);
+            final endPlusPer =
+                Add.add(curEnd, effectivePer, allowSpecialUnits: true);
             if (endPlusPer != null) {
               final check =
                   SameOrAfter.sameOrAfter(endPlusPer, nextStart, precision);

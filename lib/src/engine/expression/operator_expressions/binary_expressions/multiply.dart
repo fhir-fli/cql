@@ -105,7 +105,10 @@ class Multiply extends BinaryExpression {
     final left = await operand[0].execute(context);
     final right = await operand[1].execute(context);
 
-    if (left == null || right == null) {
+    if (left == null ||
+        right == null ||
+        isSpecialQuantity(left) ||
+        isSpecialQuantity(right)) {
       return null;
     } else {
       switch (left) {

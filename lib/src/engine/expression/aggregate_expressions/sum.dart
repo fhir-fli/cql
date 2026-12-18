@@ -155,9 +155,21 @@ class Sum extends AggregateExpression {
             .cast<CqlLong>()
             .reduce((a, b) => Add.add(a, b) as CqlLong);
       } else if (sourceResult.every((e) => e is ValidatedQuantity)) {
-        return sourceResult
-            .cast<ValidatedQuantity>()
-            .reduce((a, b) => Add.add(a, b) as ValidatedQuantity);
+        // Sum is Add over the list (author's guide, Quantity Operators:
+        // aggregates "utilize these basic comparisons and computations"),
+        // so a step Add makes null (special units, units that do not
+        // convert) makes the Sum null rather than throwing.
+        ValidatedQuantity? total;
+        for (final q in sourceResult.cast<ValidatedQuantity>()) {
+          if (total == null) {
+            total = q;
+            continue;
+          }
+          final next = Add.add(total, q);
+          if (next is! ValidatedQuantity) return null;
+          total = next;
+        }
+        return total;
       } else {
         throw ArgumentError('Sum operator can only be applied to a List of '
             'int, double, Decimal, or Quantity, '

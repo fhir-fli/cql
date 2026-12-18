@@ -111,7 +111,10 @@ class Divide extends BinaryExpression {
     final left = await operand[0].execute(context);
     final right = await operand[1].execute(context);
 
-    if (left == null || right == null) {
+    if (left == null ||
+        right == null ||
+        isSpecialQuantity(left) ||
+        isSpecialQuantity(right)) {
       return null;
     } else if ((left is CqlNumber || left is CqlLong) &&
         (right is CqlNumber || right is CqlLong)) {

@@ -104,6 +104,13 @@ class Size extends UnaryExpression {
         return null;
       } else {
         final difference = Subtract.subtract(end, start);
+        // Size is "(end of argument - start of argument) + point-size"
+        // (Appendix B); when Subtract is null because of a special unit,
+        // so is the size. Other types keep their own behaviour.
+        if (difference == null &&
+            (isSpecialQuantity(start) || isSpecialQuantity(end))) {
+          return null;
+        }
         final min = MinValue.minValue(difference.runtimeType.toString());
         final successor = Successor.successor(min);
         final pointSize = Subtract.subtract(successor, min);

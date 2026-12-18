@@ -121,7 +121,19 @@ class Add extends BinaryExpression {
     }
   }
 
-  static dynamic add(dynamic left, dynamic right) {
+  /// [allowSpecialUnits] is for collapse's `per` check only: collapse is
+  /// defined by overlap and meeting (Appendix B, Collapse), not by Add.
+  /// Everything else built from Add (Sum, width, size, expand) takes Add's
+  /// null for special units.
+  static dynamic add(
+    dynamic left,
+    dynamic right, {
+    bool allowSpecialUnits = false,
+  }) {
+    if (!allowSpecialUnits &&
+        (isSpecialQuantity(left) || isSpecialQuantity(right))) {
+      return null;
+    }
     switch (left) {
       case CqlInteger _:
         return right is CqlInteger
@@ -184,10 +196,8 @@ class Add extends BinaryExpression {
       case ValidatedQuantity _:
         return right is ValidatedQuantity
             ? left.isValid() && right.isValid()
-                ? left + right
-                : right is CqlDecimal
-                    ? left + right
-                    : null
+                ? addQuantities(left, right)
+                : null
             : null;
       case CqlDateTimeBase _:
         {

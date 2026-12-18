@@ -109,6 +109,7 @@ class Modulo extends BinaryExpression {
     if (left == null || right == null) {
       return null;
     }
+    if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
 
     // Modulo by zero returns null per the CQL spec
     if (right is CqlNumber && right.valueNum == 0) return null;
