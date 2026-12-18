@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.1]
+
+Two fixes to quantity arithmetic, from the released CQL 2.0.0
+(cql.hl7.org/R2). Requires ucum 0.10.1.
+
+- **Sums and differences are in the more granular unit.** Appendix B, Add:
+  "The unit of the result will be the most granular unit of either input."
+  `1 'm' + 1 'cm'` is 101 'cm' (was 1.010 'm'); `1 'kg' + 500 'g'` is
+  1500 'g'.
+- **Arithmetic on a UCUM special unit is null.** Appendix B, under Add,
+  Subtract, Multiply, Divide, Modulo and TruncatedDivide: "Attempting to
+  operate on quantities with invalid or special units will result in a
+  null." `37 'Cel' + 1 'K'` was -235.15 'Cel' and `37 'Cel' + 1 'Cel'` was
+  38 'Cel'; both are null, as is any `+ - * / mod div` with Cel, [degF],
+  [pH] or another special unit. Chapter 4 of the same release says a
+  run-time error for Add and Subtract; this follows Appendix B.
+  Comparisons are unchanged: `23 'Cel' = 73.4 '[degF]'` is true.
+
 ## [0.9.0]
 
 Breaking: an identifier nothing declares is now a translation error (see

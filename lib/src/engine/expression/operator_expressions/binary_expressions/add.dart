@@ -122,6 +122,7 @@ class Add extends BinaryExpression {
   }
 
   static dynamic add(dynamic left, dynamic right) {
+    if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
     switch (left) {
       case CqlInteger _:
         return right is CqlInteger
@@ -184,10 +185,8 @@ class Add extends BinaryExpression {
       case ValidatedQuantity _:
         return right is ValidatedQuantity
             ? left.isValid() && right.isValid()
-                ? left + right
-                : right is CqlDecimal
-                    ? left + right
-                    : null
+                ? addQuantities(left, right)
+                : null
             : null;
       case CqlDateTimeBase _:
         {

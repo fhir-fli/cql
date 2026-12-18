@@ -174,6 +174,9 @@ class Subtract extends BinaryExpression {
     if (left == null || right == null) {
       return null;
     }
+    if (isSpecialQuantity(left) || isSpecialQuantity(right)) {
+      return null;
+    }
 
     switch (left) {
       case CqlInteger _:
@@ -241,10 +244,8 @@ class Subtract extends BinaryExpression {
       case ValidatedQuantity _:
         return right is ValidatedQuantity
             ? left.isValid() && right.isValid()
-                ? left - right
-                : right is CqlDecimal
-                    ? left - right
-                    : null
+                ? addQuantities(left, right, subtract: true)
+                : null
             : null;
       case CqlDateTimeBase _:
         {

@@ -46,6 +46,7 @@ export 'proper_contains.dart';
 export 'proper_in.dart';
 export 'proper_included_in.dart';
 export 'proper_includes.dart';
+export 'quantity_arithmetic.dart';
 export 'same_as.dart';
 export 'same_or_after.dart';
 export 'same_or_before.dart';
