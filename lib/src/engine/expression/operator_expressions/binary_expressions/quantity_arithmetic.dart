@@ -26,14 +26,25 @@ bool isSpecialQuantity(Object? value) {
 /// result will be the most granular unit of either input." The author's
 /// guide (Unit Conversion) defines it: "examining the conversion factor f
 /// from A to B: if f <= 1, A is the most granular; if f > 1, B is the most
-/// granular." So 1 'm' + 1 'cm' is 101 'cm'. Null when either unit is a
-/// special unit (see [isSpecialQuantity]) or the units do not convert.
+/// granular." So 1 'm' + 1 'cm' is 101 'cm'. Null when the units do not
+/// convert. Calendar years and months convert only to each other: Appendix
+/// B (Equal), "unit conversion between variable length calendar durations
+/// (i.e. years and months) and definite-time durations (i.e. days or
+/// below) results in null", and "the UCUM definite-quantity durations
+/// above days (and weeks) are not comparable to calendar durations", so
+/// 1 year + 1 day and 1 year + 1 'a' are null. The Add and Subtract
+/// expressions refuse special units first ([isSpecialQuantity]); the
+/// interval and aggregate operators that step with Add do not, since
+/// Appendix B states the special-unit rule only for the arithmetic
+/// operators.
 ValidatedQuantity? addQuantities(
   ValidatedQuantity left,
   ValidatedQuantity right, {
   bool subtract = false,
 }) {
-  if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
+  if (_isCalendarYearOrMonth(left) != _isCalendarYearOrMonth(right)) {
+    return null;
+  }
   ValidatedQuantity? combine(ValidatedQuantity a, ValidatedQuantity b) =>
       subtract ? a - b : a + b;
   if (left.unit == right.unit) return combine(left, right);
@@ -51,3 +62,6 @@ ValidatedQuantity? addQuantities(
     return null;
   }
 }
+
+bool _isCalendarYearOrMonth(ValidatedQuantity q) =>
+    const {'year', 'years', 'month', 'months'}.contains(q.unit);

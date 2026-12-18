@@ -54,6 +54,8 @@ define "Div": 4 'Cel' / 2
 define "DivQ": 4 'Cel' / 2 'Cel'
 define "Mod": 5 'Cel' mod 2 'Cel'
 define "TDiv": 5 'Cel' div 2 'Cel'
+define "DivPH": 4 '[pH]' / 2
+define "TimesDB": 3 'dB' * 2
 ''');
     for (final name in [
       'CelK',
@@ -68,6 +70,8 @@ define "TDiv": 5 'Cel' div 2 'Cel'
       'DivQ',
       'Mod',
       'TDiv',
+      'DivPH',
+      'TimesDB',
     ]) {
       expect(r[name], isNull, reason: '$name: ${show(r[name])}');
     }
@@ -78,5 +82,49 @@ define "TDiv": 5 'Cel' div 2 'Cel'
 define "Eq": 23 'Cel' = 73.4 '[degF]'
 ''');
     expect('${r['Eq']}', 'true');
+  });
+
+  test('calendar years and months convert only to each other', () async {
+    // Appendix B (Equal): "unit conversion between variable length
+    // calendar durations (i.e. years and months) and definite-time
+    // durations (i.e. days or below) results in null"; "the UCUM
+    // definite-quantity durations above days (and weeks) are not comparable
+    // to calendar durations".
+    final r = await run('''
+define "YD": 1 year + 1 day
+define "MD": 1 month + 1 day
+define "YA": 1 year + 1 'a'
+define "YM": 1 year + 1 month
+define "WD": 1 week + 1 day
+''');
+    expect(r['YD'], isNull);
+    expect(r['MD'], isNull);
+    expect(r['YA'], isNull);
+    final ym = r['YM'] as ValidatedQuantity;
+    expect(ym.unit, 'month');
+    expect(num.parse(ym.value.asUcumDecimal()), 13);
+    final wd = r['WD'] as ValidatedQuantity;
+    expect(wd.unit, 'day');
+    expect(num.parse(wd.value.asUcumDecimal()), 8);
+  });
+
+  test('interval and aggregate operators still step through Add', () async {
+    // Appendix B gives the special-unit rule for the arithmetic operators
+    // only; Sum, expand, collapse and Size keep working (or stay null)
+    // rather than throwing.
+    final r = await run('''
+define "A": 1
+define "Sum": Sum({1 'Cel', 2 'Cel'})
+define "Expand": expand { Interval[1 'Cel', 3 'Cel'] }
+define "Collapse": collapse { Interval[1 'Cel', 3 'Cel'], Interval[4 'Cel', 6 'Cel'] } per 1 'Cel'
+define "Size": Size(Interval[1 '[degF]', 5 '[degF]'])
+define "C": 2
+''');
+    expect('${r['A']}', '1');
+    expect('${r['C']}', '2');
+    expect(show(r['Sum']), "3 'Cel'");
+    expect((r['Expand'] as List).length, 3);
+    expect((r['Collapse'] as List).length, 1);
+    expect(r['Size'], isNull);
   });
 }

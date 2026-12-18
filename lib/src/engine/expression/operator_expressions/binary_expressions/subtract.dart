@@ -166,15 +166,13 @@ class Subtract extends BinaryExpression {
     } else {
       final left = await operand[0].execute(context);
       final right = await operand[1].execute(context);
+      if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
       return subtract(left, right);
     }
   }
 
   static dynamic subtract(dynamic left, dynamic right) {
     if (left == null || right == null) {
-      return null;
-    }
-    if (isSpecialQuantity(left) || isSpecialQuantity(right)) {
       return null;
     }
 

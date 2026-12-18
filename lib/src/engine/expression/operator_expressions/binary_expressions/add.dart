@@ -117,12 +117,12 @@ class Add extends BinaryExpression {
     } else {
       final left = await operand[0].execute(context);
       final right = await operand[1].execute(context);
+      if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
       return add(left, right);
     }
   }
 
   static dynamic add(dynamic left, dynamic right) {
-    if (isSpecialQuantity(left) || isSpecialQuantity(right)) return null;
     switch (left) {
       case CqlInteger _:
         return right is CqlInteger
