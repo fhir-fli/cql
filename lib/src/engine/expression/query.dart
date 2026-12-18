@@ -203,71 +203,16 @@ class Query extends CqlExpression {
       rows = filtered;
     }
 
-    // 5) SORT
-    if (sort != null && sort!.by.isNotEmpty) {
-      // Precompute sort keys for each row
-      final keyLists = <List<Comparable<dynamic>?>>[];
-      final descending = sort!.by
-          .map(
-            (spec) =>
-                spec.direction == SortDirection.desc ||
-                spec.direction == SortDirection.descending,
-          )
-          .toList();
-
-      for (final row in rows) {
-        final execCtx = <String, dynamic>{}
-          ..addAll(context)
-          ..addAll(row);
-        final keys = <Comparable<dynamic>?>[];
-        for (final spec in sort!.by) {
-          dynamic rawKey;
-          if (spec is ByExpression) {
-            rawKey = await spec.expression.execute(execCtx);
-          } else if (spec is ByColumn) {
-            rawKey = spec.path.split('.').fold<dynamic>(
-                  row,
-                  (curr, key) =>
-                      curr is Map<String, dynamic> ? curr[key] : null,
-                );
-          } else if (spec is ByDirection) {
-            // For ByDirection on simple lists, sort by the element value itself
-            rawKey = row[source.first.alias];
-          } else {
-            throw ArgumentError('Unknown SortByItem type: ${spec.type}');
-          }
-          // A System String sorts by its text (2026-10-06).
-          if (rawKey is CqlString) rawKey = rawKey.valueString;
-          if (rawKey != null && rawKey is! Comparable) {
-            throw ArgumentError('Sort key must be Comparable');
-          }
-          keys.add(rawKey as Comparable?);
-        }
-        keyLists.add(keys);
-      }
-
-      // Sort rows using the precomputed keys
-      final indices = List<int>.generate(rows.length, (i) => i)
-        ..sort((i, j) {
-          final k1 = keyLists[i];
-          final k2 = keyLists[j];
-          for (var idx = 0; idx < k1.length; idx++) {
-            final a = k1[idx];
-            final b = k2[idx];
-            final cmp = (a == null && b == null)
-                ? 0
-                : (a == null ? -1 : (b == null ? 1 : a.compareTo(b)));
-            if (cmp != 0) {
-              return descending[idx] ? -cmp : cmp;
-            }
-          }
-          return 0;
-        });
-      rows = [for (final idx in indices) rows[idx]];
-    }
-
-    // 5a) AGGREGATE fold (mutually exclusive with return clause)
+    // 5a) AGGREGATE fold (mutually exclusive with return clause). The rows
+    // are folded in sort order.
     if (aggregate != null) {
+      if (sort != null && sort!.by.isNotEmpty) {
+        rows = await _sorted(
+          context,
+          rows,
+          [for (final row in rows) row[source.first.alias]],
+        );
+      }
       // Optional distinct on source rows — deduplicate on all source aliases
       if (aggregate!.distinct) {
         final aliases = source.map((s) => s.alias).toList();
@@ -294,8 +239,15 @@ class Query extends CqlExpression {
       return accumulator;
     }
 
-    // 5b) RETURN projection + DISTINCT
-    final result = <dynamic>[];
+    // 5b) RETURN projection, then SORT, then DISTINCT. The sort applies to
+    // the query's results: "the properties that can be specified within
+    // the sort clause are determined by the result type of the query ...
+    // Because the sort applies after the query results have been
+    // determined, alias references are neither required nor allowed in the
+    // sort" (CQL Author's Guide, Sorting, read 2026-12-17). Until
+    // 2026-12-17 the rows were sorted before the return clause, so a sort
+    // on an element only the result has did nothing.
+    var result = <dynamic>[];
     if (returnClause != null) {
       for (final row in rows) {
         final execCtx = <String, dynamic>{}
@@ -304,19 +256,38 @@ class Query extends CqlExpression {
         final res = await returnClause!.expression.execute(execCtx);
         result.add(res);
       }
-      if (returnClause!.distinct ?? false) {
-        return result.toSet().toList();
-      }
     } else if (source.length == 1) {
-      // No return clause with single source: return the source elements
-      // directly
+      // No return clause with single source: the source elements.
       final alias = source.first.alias;
       for (final row in rows) {
         result.add(row[alias]);
       }
     } else {
-      // No return clause with multiple sources: return the row-maps
-      return rows;
+      // No return clause with multiple sources: "a list of tuples with an
+      // element for each source named the alias for the source" (CQL
+      // Developer's Guide, read 2026-12-17). The row also holds the let
+      // clauses' names, which are not elements of the result.
+      for (final row in rows) {
+        result
+            .add(CqlTupleMap({for (final s in source) s.alias: row[s.alias]}));
+      }
+    }
+    if (sort != null && sort!.by.isNotEmpty) {
+      final order = await _sorted(
+        context,
+        [for (var n = 0; n < rows.length; n++) n],
+        result,
+        rowsForContext: rows,
+      );
+      result = [for (final n in order) result[n]];
+    }
+    // "if no return clause is specified, duplicates will be eliminated"
+    // (Developer's Guide); a return clause removes them when distinct.
+    if (returnClause == null && source.length > 1) {
+      return result.toSet().toList();
+    }
+    if (returnClause != null && (returnClause!.distinct ?? false)) {
+      return result.toSet().toList();
     }
 
     // For singleton sources, return the scalar result or null if filtered out
@@ -330,6 +301,79 @@ class Query extends CqlExpression {
     }
 
     return result;
+  }
+
+  /// [items] in sort order: each keyed by the sort items over its result
+  /// value in [values] (same index). A `sort by` name is an element of that
+  /// value (ContextKey.sortRow); [rowsForContext], when given, also puts
+  /// each row's aliases in scope, as before 2026-12-17, for expressions that
+  /// still name one.
+  Future<List<T>> _sorted<T>(
+    Map<String, dynamic> context,
+    List<T> items,
+    List<dynamic> values, {
+    List<Map<String, dynamic>>? rowsForContext,
+  }) async {
+    final keyLists = <List<Comparable<dynamic>?>>[];
+    final descending = sort!.by
+        .map(
+          (spec) =>
+              spec.direction == SortDirection.desc ||
+              spec.direction == SortDirection.descending,
+        )
+        .toList();
+
+    for (var n = 0; n < items.length; n++) {
+      final value = values[n];
+      final execCtx = <String, dynamic>{}
+        ..addAll(context)
+        ..addAll(rowsForContext?[n] ?? items[n] as Map<String, dynamic>)
+        ..[r'$this'] = value
+        ..[ContextKey.sortRow] = {r'$result': value};
+      final keys = <Comparable<dynamic>?>[];
+      for (final spec in sort!.by) {
+        dynamic rawKey;
+        if (spec is ByExpression) {
+          rawKey = await spec.expression.execute(execCtx);
+        } else if (spec is ByColumn) {
+          rawKey = spec.path.split('.').fold<dynamic>(
+                value,
+                (curr, key) => curr is Map<String, dynamic> ? curr[key] : null,
+              );
+        } else if (spec is ByDirection) {
+          // A bare direction sorts by the result value itself.
+          rawKey = value;
+        } else {
+          throw ArgumentError('Unknown SortByItem type: ${spec.type}');
+        }
+        // A System String sorts by its text (2026-10-06).
+        if (rawKey is CqlString) rawKey = rawKey.valueString;
+        if (rawKey != null && rawKey is! Comparable) {
+          throw ArgumentError('Sort key must be Comparable');
+        }
+        keys.add(rawKey as Comparable?);
+      }
+      keyLists.add(keys);
+    }
+
+    // Sort using the precomputed keys
+    final indices = List<int>.generate(items.length, (i) => i)
+      ..sort((i, j) {
+        final k1 = keyLists[i];
+        final k2 = keyLists[j];
+        for (var idx = 0; idx < k1.length; idx++) {
+          final a = k1[idx];
+          final b = k2[idx];
+          final cmp = (a == null && b == null)
+              ? 0
+              : (a == null ? -1 : (b == null ? 1 : a.compareTo(b)));
+          if (cmp != 0) {
+            return descending[idx] ? -cmp : cmp;
+          }
+        }
+        return 0;
+      });
+    return [for (final idx in indices) items[idx]];
   }
 
   @override

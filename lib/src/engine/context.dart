@@ -28,6 +28,11 @@ abstract final class ContextKey {
   /// resolution beyond locally-supplied expansions. Accessed via
   /// [getTerminologyProvider].
   static const String terminologyProvider = 'terminologyProvider';
+
+  /// While a query sorts, the row being keyed: each source's element by
+  /// its alias. A `sort by` name is an element of that row's value (CQL
+  /// Author's Guide, Sorting), so [IdentifierRef] reads it here first.
+  static const String sortRow = r'$sortRow';
 }
 
 /// Returns the [ModelResolver] from the execution [context], or `null` if

@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.9.2]
+
+A tuple is its own value at run time, never taken for a FHIR resource.
+
+- **A tuple's elements read by name, whatever the name.** A tuple was a
+  plain map, the same as a resource's JSON, and Property sent any map with
+  a `resourceType` key to the model resolver: `Tuple { resourceType: 'x',
+  a: 1 }.a` failed. Tuples are now `CqlTupleMap` (still a `Map`), from
+  tuple selectors, multi-source queries and ELM `Times`; a host passing a
+  tuple in (a parameter with parts) wraps it in one. CQL Author's Guide,
+  "Structured Values (Tuples)": tuples "are values that contain named
+  elements", read "using a dot qualifier (.) followed by the name of the
+  element".
+- **A multi-source query with no return clause** gives one tuple per row
+  with an element per source alias, duplicates removed (Developer's
+  Guide: "a list of tuples with an element for each source named the
+  alias for the source"; "if no return clause is specified, duplicates
+  will be eliminated"). Rows carried the `let` names too, and kept
+  duplicates.
+- **Equal tuples are one in a distinct result**: `from ({1, 1}) X return
+  distinct Tuple { a: X }` gave two tuples (maps compared by identity);
+  elements that are lists compare by content.
+- **A query sorts its results, after the return clause.** Author's
+  Guide, Sorting: "the properties that can be specified within the sort
+  clause are determined by the result type of the query ... the sort
+  applies after the query results have been determined". Rows were sorted
+  before the return clause, so `return Tuple{c: T.b} sort by c` did not
+  sort, and `from ({Tuple{a: 2}, Tuple{a: 1}}) T sort by a` was left
+  unsorted. Not fixed: a definition or `let` with the same name as the
+  sort element still wins (the translator resolves it first).
+
 ## [0.9.1]
 
 Two fixes to quantity arithmetic, from the released CQL 2.0.0

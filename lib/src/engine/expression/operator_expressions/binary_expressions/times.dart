@@ -71,7 +71,9 @@ class Times extends BinaryExpression {
     final results = <Map<String, dynamic>>[];
     for (final l in leftList) {
       for (final r in rightList) {
-        final merged = <String, dynamic>{};
+        // Each result is a tuple (CqlTupleMap), never taken for a
+        // resource's JSON.
+        final merged = CqlTupleMap();
         if (l is Map<String, dynamic>) {
           merged.addAll(l);
         }
