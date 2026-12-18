@@ -17,5 +17,5 @@ jobs:
         with:
           sdk: stable
       - run: dart pub get
-      - run: tool/update_hl7_cql_tests.sh master
+      - run: tool/update_hl7_cql_tests.sh
       - run: dart test test/test/hl7_cql_tests/hl7_cql_tests_test.dart
