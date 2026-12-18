@@ -1,0 +1,21 @@
+name: HL7 CQL tests, latest
+# The pinned copy of HL7's CQL test suite runs in CI with every push. This
+# job runs the latest upstream suite weekly, so a new or changed HL7 test
+# shows up as a red run here; then refresh the copy with
+# tool/update_hl7_cql_tests.sh and update known_failures.tsv.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: tool/update_hl7_cql_tests.sh master
+      - run: dart test test/test/hl7_cql_tests/hl7_cql_tests_test.dart
