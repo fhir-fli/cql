@@ -189,7 +189,9 @@ class Property extends CqlExpression {
     // expression; nothing to navigate). It went to the model resolver and
     // threw where there was none (2026-10-07, `x.y` with x null).
     if (sourceResult == null) return null;
-    // For plain Maps (CQL tuples), directly access the property
+    // A tuple's element by name, whatever its name (CqlTupleMap).
+    if (sourceResult is CqlTupleMap) return sourceResult[path];
+    // For plain Maps (CQL tuples a host built), directly access the property
     if (sourceResult is Map<String, dynamic> &&
         sourceResult.containsKey(path) &&
         !sourceResult.containsKey('resourceType')) {

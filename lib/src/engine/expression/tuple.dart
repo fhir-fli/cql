@@ -59,7 +59,7 @@ class Tuple extends CqlExpression {
 
   @override
   Future<Map<String, dynamic>> execute(Map<String, dynamic> context) async {
-    final result = <String, dynamic>{};
+    final result = CqlTupleMap();
     for (final e in element!) {
       result[e.name] = await e.value.execute(context);
     }

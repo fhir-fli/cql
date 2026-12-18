@@ -218,7 +218,10 @@ class Query extends CqlExpression {
       for (final row in rows) {
         final execCtx = <String, dynamic>{}
           ..addAll(context)
-          ..addAll(row);
+          ..addAll(row)
+          ..[ContextKey.sortRow] = {
+            for (final s in source) s.alias: row[s.alias],
+          };
         final keys = <Comparable<dynamic>?>[];
         for (final spec in sort!.by) {
           dynamic rawKey;
@@ -315,8 +318,15 @@ class Query extends CqlExpression {
         result.add(row[alias]);
       }
     } else {
-      // No return clause with multiple sources: return the row-maps
-      return rows;
+      // No return clause with multiple sources: "a list of tuples with an
+      // element for each source named the alias for the source", and "if no
+      // return clause is specified, duplicates will be eliminated" (CQL
+      // Developer's Guide, read 2026-12-17). The row also holds the let
+      // clauses' names, which are not elements of the result.
+      return {
+        for (final row in rows)
+          CqlTupleMap({for (final s in source) s.alias: row[s.alias]}),
+      }.toList();
     }
 
     // For singleton sources, return the scalar result or null if filtered out

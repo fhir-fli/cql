@@ -4,6 +4,7 @@ export 'cql_concept.dart';
 export 'cql_interval.dart';
 export 'cql_literal.dart';
 export 'cql_tuple.dart';
+export 'cql_tuple_map.dart';
 export 'cql_type.dart';
 export 'cql_value_set.dart';
 export 'cql_vocabulary.dart';

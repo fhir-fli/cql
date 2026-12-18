@@ -100,6 +100,17 @@ class IdentifierRef extends Ref {
       return null;
     }
 
+    // A `sort by` name is an element of the row being sorted, before any
+    // definition or other value of that name (ContextKey.sortRow).
+    final sortRow = context[ContextKey.sortRow];
+    if (sortRow is Map<String, dynamic>) {
+      final mr = getModelResolver(context);
+      for (final val in sortRow.values) {
+        final map = _elementsOf(val, mr);
+        if (map != null && map.containsKey(name)) return map[name];
+      }
+    }
+
     // Direct lookup in context
     if (context.containsKey(name)) {
       return context[name];
@@ -124,15 +135,22 @@ class IdentifierRef extends Ref {
     // see if it carries the property.
     final mr = getModelResolver(context);
     for (final entry in context.entries) {
-      final val = entry.value;
-      final map = val is Map<String, dynamic> && val.containsKey('resourceType')
-          ? val
-          : mr?.toElementMap(val);
+      final map = _elementsOf(entry.value, mr);
       if (map != null && map.containsKey(name)) {
         return map[name];
       }
     }
 
     return null;
+  }
+
+  /// [val]'s elements by name: a tuple's own (CqlTupleMap), a resource's
+  /// JSON, or what the model resolver gives for a model object.
+  static Map<String, dynamic>? _elementsOf(dynamic val, ModelResolver? mr) {
+    if (val is CqlTupleMap) return val;
+    if (val is Map<String, dynamic> && val.containsKey('resourceType')) {
+      return val;
+    }
+    return mr?.toElementMap(val);
   }
 }
