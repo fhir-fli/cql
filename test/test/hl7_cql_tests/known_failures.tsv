@@ -6,6 +6,7 @@ CqlArithmeticFunctionsTest/Ceiling/CeilingIntegerGreaterThanMaxInteger	expected 
 CqlArithmeticFunctionsTest/Ceiling/CeilingDecimalGreaterThanMaxInteger	expected null, got CqlInteger(2147483649)
 CqlArithmeticFunctionsTest/Ceiling/CeilingIntegerLessThanMinInteger	expected an error, got CqlInteger(-2147483649)
 CqlArithmeticFunctionsTest/Ceiling/CeilingDecimalLessThanMinInteger	expected null, got CqlInteger(-2147483649)
+CqlArithmeticFunctionsTest/Divide/Divide1Q1	expected ValidatedQuantity(1.0 'g/cm3'), got ValidatedQuantity(1000000 'g.m-3')
 CqlArithmeticFunctionsTest/Floor/FloorIntegerGreaterThanMaxInteger	expected an error, got CqlInteger(2147483648)
 CqlArithmeticFunctionsTest/Floor/FloorDecimalGreaterThanMaxInteger	expected null, got CqlInteger(2147483648)
 CqlArithmeticFunctionsTest/Floor/FloorMinIntegerAsDecimalWhereDecimalIsNonZero	expected null, got CqlInteger(-2147483649)
@@ -13,21 +14,19 @@ CqlArithmeticFunctionsTest/Floor/FloorIntegerLessThanMinInteger	expected an erro
 CqlArithmeticFunctionsTest/Floor/FloorDecimalLessThanMinInteger	expected null, got CqlInteger(-2147483650)
 CqlArithmeticFunctionsTest/Exp/Exp1000	expected null, got CqlDecimal(Infinity)
 CqlArithmeticFunctionsTest/Exp/Exp1000D	expected null, got CqlDecimal(Infinity)
+CqlArithmeticFunctionsTest/MinValue/DecimalMinValue	expected output literal read as CqlDecimal(-100000000000000000000.0)
+CqlArithmeticFunctionsTest/MinValue/DateTimeMinValue	expected CqlDateTime(0001-01-01T00:00:00.000Z), got CqlDateTime(0001-01-01T00:00:00.000)
 CqlArithmeticFunctionsTest/MaxValue/DecimalMaxValue	expected CqlDecimal(99999999999999999999.99999999), got CqlDecimal(100000000000000000000.0)
+CqlArithmeticFunctionsTest/MaxValue/DateTimeMaxValue	expected CqlDateTime(9999-12-31T23:59:59.999Z), got CqlDateTime(9999-12-31T23:59:59.999)
+CqlArithmeticFunctionsTest/Multiply/Multiply1CMBy2CM	expected ValidatedQuantity(2.0 'cm2'), got ValidatedQuantity(0.00020000 'm2')
 CqlArithmeticFunctionsTest/Multiply/MultiplyIntegerOverflow	expected null, got CqlInteger(4294967294)
 CqlArithmeticFunctionsTest/Negate/NegateMinIntegerOverflow	expected null, got CqlInteger(2147483648)
 CqlArithmeticFunctionsTest/Negate/NegateMinLongOverflow	expected null, got CqlLong(9223372036854775808)
-CqlArithmeticFunctionsTest/Predecessor/PredecessorOf1DPrecision	expected CqlDecimal(0.9), got CqlDecimal(0.99999999)
-CqlArithmeticFunctionsTest/Predecessor/PredecessorOf101DPrecision	expected CqlDecimal(1.00), got CqlDecimal(1.00999999)
-CqlArithmeticFunctionsTest/Predecessor/PredecessorOf1QCMPrecision	expected ValidatedQuantity(0.9 'cm'), got ValidatedQuantity(0.99999999 'cm')
 CqlArithmeticFunctionsTest/Predecessor/PredecessorUnderflowDt	returned an exception: FormatException: Invalid year: must be between 1 and 9999.
 CqlArithmeticFunctionsTest/Predecessor/PredecessorUnderflowT	expected null, got CqlTime(23:59:59.999)
 CqlArithmeticFunctionsTest/Round/RoundNeg0D5	expected CqlDecimal(-1.0), got CqlDecimal(0.0)
 CqlArithmeticFunctionsTest/Round/RoundNeg1D5	expected CqlDecimal(-2.0), got CqlDecimal(-1.0)
 CqlArithmeticFunctionsTest/Subtract/SubtractIntegerOverflow	expected null, got CqlInteger(-2147483649)
-CqlArithmeticFunctionsTest/Successor/SuccessorOf1DPrecision	expected CqlDecimal(1.1), got CqlDecimal(1.00000001)
-CqlArithmeticFunctionsTest/Successor/SuccessorOf101DPrecision	expected CqlDecimal(1.02), got CqlDecimal(1.01000001)
-CqlArithmeticFunctionsTest/Successor/SuccessorOf1QCMPrecision	expected ValidatedQuantity(1.1 'cm'), got ValidatedQuantity(1.00000001 'cm')
 CqlArithmeticFunctionsTest/Successor/SuccessorOverflowDt	returned an exception: FormatException: Invalid year: must be between 1 and 9999.
 CqlArithmeticFunctionsTest/Successor/SuccessorOverflowT	expected null, got CqlTime(00:00:00.000)
 CqlArithmeticFunctionsTest/Truncate/TruncateDecimalGreaterThanMaxInteger	expected null, got CqlInteger(2147483648)
@@ -53,7 +52,6 @@ CqlComparisonOperatorsTest/Unit Comparison/TestQuantityYearNotEqualA	expected nu
 CqlComparisonOperatorsTest/Unit Comparison/TestQuantityYearsNotEqualA	expected null, got CqlBoolean(false)
 CqlComparisonOperatorsTest/Unit Comparison/TestYearEquivalentDays	expected CqlBoolean(true), got CqlBoolean(false)
 CqlComparisonOperatorsTest/Unit Comparison/TestMonthEquivalentDays	expected CqlBoolean(true), got CqlBoolean(false)
-CqlDateTimeOperatorsTest/DateTimeComponentFrom/DateTimeComponentFromTimezoneOffset	translation error: 2: extraneous input 'from' expecting {<EOF>, 'define', 'context'}; 2: Could not resolve identifier timezone in the current library.
 CqlDateTimeOperatorsTest/Difference/DateTimeDifferenceHoursBoundary	expected CqlInteger(1), got CqlInteger(0)
 CqlDateTimeOperatorsTest/Difference/DateTimeDifferenceSecondsBoundary	expected CqlInteger(1), got CqlInteger(0)
 CqlDateTimeOperatorsTest/Difference/DateDifferenceWeeksAcrossSunday	expected CqlInteger(1), got CqlInteger(0)
@@ -76,19 +74,10 @@ CqlIntervalOperatorsTest/Starts/TestMaxIntervalStartsFalse	expected CqlBoolean(f
 CqlIntervalOperatorsTest/Union/TestUnionMaxInterval	expected output "Interval[null, null]" evaluated to null; got null
 CqlIntervalOperatorsTest/Width/DateTimeWidth	expected an error, got null
 CqlIntervalOperatorsTest/Width/TimeWidth	expected an error, got null
-CqlListOperatorsTest/EquivalentContains/EquivalentContainsIsTrue	translation error: 2: extraneous input ''a'' expecting {<EOF>, 'define', 'context'}; 2: Could not resolve identifier contains in the current library.
-CqlListOperatorsTest/EquivalentContains/EquivalentContainsIsFalse	translation error: 2: extraneous input ''a'' expecting {<EOF>, 'define', 'context'}; 2: Could not resolve identifier contains in the current library.
-CqlListOperatorsTest/EquivalentContains/EquivalentContainsNullLeftIsFalse	translation error: 2: extraneous input ''a'' expecting {<EOF>, 'define', 'context'}; 2: Could not resolve identifier contains in the current library.
-CqlListOperatorsTest/EquivalentContains/EquivalentContainsNullIsFalse	evaluation threw: Invalid argument(s): Function not found: contains
-CqlListOperatorsTest/EquivalentContains/EquivalentContainsNullIsTrue	evaluation threw: Invalid argument(s): Function not found: contains
 CqlListOperatorsTest/Flatten/FlattenNullListLast	evaluation threw: Invalid argument(s): Invalid argument for Flatten operator
 CqlListOperatorsTest/Flatten/FlattenNullListFirst	evaluation threw: Invalid argument(s): Invalid argument for Flatten operator
 CqlListOperatorsTest/Flatten/FlattenNullListBetween	evaluation threw: Invalid argument(s): Invalid argument for Flatten operator
 CqlListOperatorsTest/Flatten/FlattenOnlyNullLists	evaluation threw: Invalid argument(s): Invalid argument for Flatten operator
-CqlListOperatorsTest/EquivalentIn/EquivalentInIsTrue	translation error: 2: extraneous input 'in' expecting {'library', 'version', 'using', 'include', 'called', 'public', 'private', 'parameter', 'default', 'codesystem', 'valueset', 'codesystems', '{', 'code', 'from', 'concept', 'List', 'Interval', 'Tuple', 'define', 'context', 'fluent', 'function', '(', '[', 'where', 'di…
-CqlListOperatorsTest/EquivalentIn/EquivalentInIsFalse	translation error: 2: extraneous input 'in' expecting {'library', 'version', 'using', 'include', 'called', 'public', 'private', 'parameter', 'default', 'codesystem', 'valueset', 'codesystems', '{', 'code', 'from', 'concept', 'List', 'Interval', 'Tuple', 'define', 'context', 'fluent', 'function', '(', '[', 'where', 'di…
-CqlListOperatorsTest/EquivalentIn/EquivalentInNullRightIsFalse	translation error: 2: extraneous input 'in' expecting {'library', 'version', 'using', 'include', 'called', 'public', 'private', 'parameter', 'default', 'codesystem', 'valueset', 'codesystems', '{', 'code', 'from', 'concept', 'List', 'Interval', 'Tuple', 'define', 'context', 'fluent', 'function', '(', '[', 'where', 'di…
-CqlListOperatorsTest/EquivalentIn/NullEquivalentInIsTrue	translation error: 2: extraneous input 'in' expecting {'library', 'version', 'using', 'include', 'called', 'public', 'private', 'parameter', 'default', 'codesystem', 'valueset', 'codesystems', '{', 'code', 'from', 'concept', 'List', 'Interval', 'Tuple', 'define', 'context', 'fluent', 'function', '(', '[', 'where', 'di…
 CqlListOperatorsTest/ProperContains/ProperContains1	expected CqlBoolean(false), got null
 CqlListOperatorsTest/ProperContains/ProperContains5	expected CqlBoolean(true), got CqlBoolean(false)
 CqlListOperatorsTest/ProperContains/ProperContains7	expected CqlBoolean(true), got CqlBoolean(false)
@@ -98,44 +87,20 @@ CqlListOperatorsTest/ProperIn/ProperIn5	expected CqlBoolean(true), got CqlBoolea
 CqlListOperatorsTest/ProperIn/ProperIn7	expected CqlBoolean(true), got CqlBoolean(false)
 CqlListOperatorsTest/ProperIn/ProperInTimeNull	expected CqlBoolean(false), got null
 CqlListOperatorsTest/Skip/SkipNullNumber	expected {CqlInteger(1), CqlInteger(2), CqlInteger(3)}, got {}
-CqlListOperatorsTest/Slice/SliceAll	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceEmpty	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceNull	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceStart	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceStartNull	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceEnd	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceEndNull	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceNegative	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SliceStartAndNegative	evaluation threw: Invalid argument(s): Function not found: Slice
-CqlListOperatorsTest/Slice/SlicePast	evaluation threw: Invalid argument(s): Function not found: Slice
 CqlListOperatorsTest/Take/TakeNegative	evaluation threw: RangeError (end): Invalid value: Not in inclusive range 0..4: -1
 CqlNullologicalOperatorsTest/Coalesce/CoalesceMoreThanFiveArgs	expected an error, got CqlInteger(15)
 CqlQueryTests/Return/ReturnDistinctDefault	expected {CqlInteger(1), CqlInteger(2), CqlInteger(3)}, got {CqlInteger(1), CqlInteger(1), CqlInteger(2), CqlInteger(2), CqlInteger(3)}
 CqlStringOperatorsTest/Length/LengthNullString	expected null, got CqlInteger(0)
-CqlStringOperatorsTest/MatchesFull/MatchesFullTrue	evaluation threw: Invalid argument(s): Function not found: MatchesFull
-CqlStringOperatorsTest/MatchesFull/MatchesFullFalse	evaluation threw: Invalid argument(s): Function not found: MatchesFull
-CqlStringOperatorsTest/MatchesFull/MatchesFullNull	evaluation threw: Invalid argument(s): Function not found: MatchesFull
 CqlStringOperatorsTest/SplitOnMatches/SplitOnMatchesNull	evaluation threw: Invalid argument(s): Function not found: SplitOnMatches
 CqlStringOperatorsTest/SplitOnMatches/SplitOnMatchesComma	evaluation threw: Invalid argument(s): Function not found: SplitOnMatches
 CqlStringOperatorsTest/SplitOnMatches/SplitOnMatchesRegex	evaluation threw: Invalid argument(s): Function not found: SplitOnMatches
 CqlStringOperatorsTest/SplitOnMatches/SplitOnMatchesNotFound	evaluation threw: Invalid argument(s): Function not found: SplitOnMatches
 CqlStringOperatorsTest/Substring/SubstringEmptyAnd0	expected CqlString(), got null
-CqlTypeOperatorsTest/Is/IntegerIsInteger	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/StringIsInteger	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/ValueSetIsVocabulary	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsAny2	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsAny3	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsAny4	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsAny5	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsAny6	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsIntervalFalse	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsIntervalTrue1	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsIntervalTrue2	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsListFalse	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsListTrue1	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
-CqlTypeOperatorsTest/Is/IsListTrue2	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
+CqlTypeOperatorsTest/Is/IsIntervalFalse	expected CqlBoolean(false), got CqlBoolean(true)
+CqlTypeOperatorsTest/Is/IsListFalse	expected CqlBoolean(false), got CqlBoolean(true)
 CqlTypeOperatorsTest/ToChars/ToCharsMalformed	expected an error, got null
-CqlTypeOperatorsTest/ToRatio/StringToRatio	evaluation threw: Bad state: No ModelResolver in execution context. Construct CqlLibrary.execute with `modelResolver: R4ModelResolver()` (or R5/R6).
+CqlTypeOperatorsTest/ToDateTime/ToDateTime5	expected output literal read as CqlDateTime(2014-01-01T12:05:05.955-01:45)
+CqlTypeOperatorsTest/ToRatio/StringToRatio	expected CqlBoolean(true), got CqlBoolean(false)
 CqlTypesTest/Long/LongUpperBoundExcept	expected an error, got CqlLong(9223372036854775808)
 CqlTypesTest/Time/TimeMillisParsing	translation error: 2: Invalid time literal @T23:59:59.10000: Invalid time format: 23:59:59.10000
 ValueLiteralsAndSelectors/Integer/Integer2Pow31	expected an error, got CqlInteger(2147483648)
@@ -148,7 +113,7 @@ ValueLiteralsAndSelectors/Decimal/DecimalPosTenthStep	expected an error, got Cql
 ValueLiteralsAndSelectors/Decimal/DecimalNegTenthStep	expected an error, got CqlDecimal(-1e-9)
 ValueLiteralsAndSelectors/Decimal/Decimal10Pow28ToZeroOneStepDecimalMaxValue	returned an exception: UcumException: '1e+28' is not a valid decimal
 ValueLiteralsAndSelectors/Decimal/DecimalPos10Pow28ToZeroOneStepDecimalMaxValue	returned an exception: UcumException: '1e+28' is not a valid decimal
-ValueLiteralsAndSelectors/Decimal/DecimalNeg10Pow28ToZeroOneStepDecimalMinValue	returned an exception: UcumException: '-1e+28' is not a valid decimal
+ValueLiteralsAndSelectors/Decimal/DecimalNeg10Pow28ToZeroOneStepDecimalMinValue	expected output literal read as CqlDecimal(-1e+28)
 ValueLiteralsAndSelectors/Decimal/Decimal10Pow28	expected an error, got CqlDecimal(10000000000000000000000000000.00000000)
 ValueLiteralsAndSelectors/Decimal/DecimalPos10Pow28	expected an error, got CqlDecimal(10000000000000000000000000000.00000000)
 ValueLiteralsAndSelectors/Decimal/DecimalNeg10Pow28	expected an error, got CqlDecimal(-1e+28)

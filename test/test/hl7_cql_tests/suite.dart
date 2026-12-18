@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cql/src/cql_to_elm/library_from_cql.dart';
 import 'package:cql/src/internal.dart';
+import 'package:ucum/ucum.dart';
 import 'package:xml/xml.dart';
 
 /// HL7's CQL test suite (https://github.com/cqframework/cql-tests), read
@@ -27,6 +28,8 @@ class Hl7CqlTest {
     required this.expression,
     required this.invalid,
     required this.outputs,
+    this.version,
+    this.versionTo,
   });
 
   final String file;
@@ -37,6 +40,11 @@ class Hl7CqlTest {
   /// `false`, `true`, `semantic`, `syntax` or `execution`; null when absent.
   final String? invalid;
   final List<String> outputs;
+
+  /// The CQL version that introduced what the test checks, and the last
+  /// version it applies to (testSchema.xsd).
+  final String? version;
+  final String? versionTo;
 
   String get id => '$file/$group/$name';
   bool get expectsError => invalid != null && invalid != 'false';
@@ -73,12 +81,53 @@ List<Hl7CqlTest> loadSuite([String dir = suiteDir]) {
             outputs: [
               for (final o in t.findElements('output')) o.innerText.trim(),
             ],
+            version: t.getAttribute('version'),
+            versionTo: t.getAttribute('versionTo'),
           ),
         );
       }
     }
   }
   return tests;
+}
+
+/// The CQL version this engine is held to: HL7's runner's default
+/// (cql-tests-runner, README: `CqlVersion` "1.5"; run-test-core.ts skips a
+/// test whose `version` is later or whose `versionTo` is earlier).
+const engineCqlVersion = '1.5';
+
+int compareVersions(String a, String b) {
+  final pa = a.trim().split('.').map((n) => int.tryParse(n) ?? 0).toList();
+  final pb = b.trim().split('.').map((n) => int.tryParse(n) ?? 0).toList();
+  for (var i = 0; i < pa.length || i < pb.length; i++) {
+    final x = i < pa.length ? pa[i] : 0;
+    final y = i < pb.length ? pb[i] : 0;
+    if (x != y) return x < y ? -1 : 1;
+  }
+  return 0;
+}
+
+/// Why [t] does not apply to a CQL [engineCqlVersion] engine, or null.
+String? notApplicable(Hl7CqlTest t) {
+  if (t.version != null && compareVersions(engineCqlVersion, t.version!) < 0) {
+    return 'test version ${t.version} is later than CQL $engineCqlVersion';
+  }
+  if (t.versionTo != null &&
+      compareVersions(engineCqlVersion, t.versionTo!) > 0) {
+    return 'test versionTo ${t.versionTo} is earlier than CQL '
+        '$engineCqlVersion';
+  }
+  return null;
+}
+
+/// A model resolver for a run with no data model: the suite uses only
+/// System types, so any call to it is reported as a failure. The engine
+/// asks for a resolver before it evaluates `is` even on a System type
+/// (2026-12-18), which without one fails tests that never need a model.
+class _NoModel implements ModelResolver {
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw UnsupportedError('no data model in this run: ${i.memberName}');
 }
 
 class Hl7CqlResult {
@@ -141,7 +190,7 @@ Future<Hl7CqlResult> runTest(Hl7CqlTest t) async {
   }
   Map<String, dynamic> results;
   try {
-    results = await library.execute() as Map<String, dynamic>;
+    results = await library.execute(null, _NoModel()) as Map<String, dynamic>;
   } catch (e) {
     return t.expectsError
         ? _pass(t, 'evaluation threw')
@@ -164,6 +213,13 @@ Future<Hl7CqlResult> runTest(Hl7CqlTest t) async {
       'expected output "${t.outputs.single}" evaluated to '
       '${_oneLine(describe(expected))}; got ${_oneLine(describe(actual))}',
     );
+  }
+  // The expected output is evaluated by this same engine, so a literal it
+  // reads wrong would match an answer that is wrong the same way. A
+  // literal expected output must read back as itself.
+  final misread = _misreadLiteral(t.outputs.single, expected);
+  if (misread != null) {
+    return _fail(t, 'expected output literal read as $misread');
   }
   if (_isFailure(actual)) {
     return _fail(t, 'returned an exception: ${_oneLine(actual)}');
@@ -215,7 +271,65 @@ bool sameValue(dynamic a, dynamic b) {
   if (a is CqlDecimal && b is CqlDecimal) {
     return _exactDecimal(a.valueString) == _exactDecimal(b.valueString);
   }
+  // The runtime types' own == is CQL equality: a Quantity converts units
+  // (1 'g' = 1000 'mg') and a DateTime compares instants across offsets.
+  // HL7's runner compares the value and the unit as written, and a date
+  // or time with its precision and offset, so these compare the parts.
+  if (a is ValidatedQuantity && b is ValidatedQuantity) {
+    return a.unit == b.unit &&
+        _exactDecimal(a.value.asUcumDecimal()) ==
+            _exactDecimal(b.value.asUcumDecimal());
+  }
+  if (a is CqlDateTimeBase || a is CqlTime) {
+    return _temporalText('$a') == _temporalText('$b');
+  }
   return a == b;
+}
+
+/// A date or time as text with its fraction of a second written to three
+/// digits (`.1`, `.10` and `.100` are all 100 milliseconds; a CQL time's
+/// fraction is milliseconds) and `Z` written as the offset `+00:00` it
+/// stands for, so each value has one text.
+String _temporalText(String s) => s
+    .replaceFirstMapped(
+      RegExp(r'\.(\d{1,3})(?!\d)'),
+      (m) => '.${m[1]!.padRight(3, '0')}',
+    )
+    .replaceFirst(RegExp(r'Z$'), '+00:00');
+
+/// How the engine read [text] when it is a single Integer, Long, Decimal,
+/// Date, DateTime or Time literal and the value does not print as the
+/// literal (null when it reads back, or is not such a literal).
+String? _misreadLiteral(String text, dynamic value) {
+  final t = text.trim();
+  if (RegExp(r'^-?\d+(\.\d+)?$').hasMatch(t)) {
+    if (value is CqlDecimal) {
+      return _exactDecimal(value.valueString) == _exactDecimal(t)
+          ? null
+          : describe(value);
+    }
+    if (value is CqlInteger || value is CqlLong) {
+      return '$value' == t ? null : describe(value);
+    }
+    return null;
+  }
+  if (RegExp(r'^-?\d+L$').hasMatch(t) && value is CqlLong) {
+    return '${value}L' == t ? null : describe(value);
+  }
+  if (t.startsWith('@') && !t.contains(' ')) {
+    if (value is CqlDateTimeBase || value is CqlTime) {
+      // `@2012-10-06T` is a DateTime at day precision; it prints without
+      // the T.
+      final literal = t
+          .substring(1)
+          .replaceFirst(RegExp('^T'), '')
+          .replaceFirst(RegExp(r'T$'), '');
+      return _temporalText('$value') == _temporalText(literal)
+          ? null
+          : describe(value);
+    }
+  }
+  return null;
 }
 
 /// A decimal's exact value as `<digits>e<power of ten>` without trailing

@@ -1,6 +1,6 @@
 // Runs HL7's CQL test suite and writes one line per test, as it goes, to
 // the TSV named on the command line (default hl7_cql_tests_results.tsv):
-// id, PASS/FAIL, detail. Run from the package root:
+// id, PASS/FAIL/NOT RUN, detail. Run from the package root:
 //   dart run tool/hl7_cql_tests_report.dart <out.tsv>
 import 'dart:io';
 
@@ -12,14 +12,26 @@ Future<void> main(List<String> args) async {
     ..writeStringSync('id\tresult\tdetail\n');
   final tests = loadSuite();
   var passed = 0;
+  var notRun = 0;
   for (final t in tests) {
-    final r = await runTest(t);
-    if (r.passed) passed++;
+    final skip = notApplicable(t);
+    final String result;
+    final String detail;
+    if (skip != null) {
+      notRun++;
+      (result, detail) = ('NOT RUN', skip);
+    } else {
+      final r = await runTest(t);
+      if (r.passed) passed++;
+      (result, detail) = (r.passed ? 'PASS' : 'FAIL', r.detail);
+    }
     out
-      ..writeStringSync('${t.id}\t${r.passed ? 'PASS' : 'FAIL'}\t'
-          '${r.detail.replaceAll('\t', ' ')}\n')
+      ..writeStringSync('${t.id}\t$result\t${detail.replaceAll('\t', ' ')}\n')
       ..flushSync();
   }
   out.closeSync();
-  stdout.writeln('$passed of ${tests.length} passed');
+  stdout.writeln(
+    '$passed of ${tests.length - notRun} passed; $notRun not run '
+    '(CQL version)',
+  );
 }
